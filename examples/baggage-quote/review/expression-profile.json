@@ -1,0 +1,123 @@
+{
+  "expressionLanguage": "behavior-expressions/0.6",
+  "semanticsVersion": "0.7",
+  "source": {
+    "id": "baggage-quote",
+    "version": "0.6",
+    "behavior": "B02"
+  },
+  "bindingTypes": {
+    "checks": "DraftInterpretation[1..1]",
+    "beforeCheck": "DraftInterpretation",
+    "reusable": "Boolean"
+  },
+  "functions": {
+    "interpretDraft": {
+      "parameters": [
+        {
+          "name": "draft",
+          "type": "QuoteDraft"
+        }
+      ],
+      "result": "DraftInterpretation",
+      "fields": [
+        {
+          "name": "membershipValid",
+          "source": "AR-V01",
+          "kind": "rule"
+        },
+        {
+          "name": "weightValid",
+          "source": "AR-V02",
+          "kind": "rule"
+        },
+        {
+          "name": "admissible",
+          "source": "DD01",
+          "kind": "definition"
+        },
+        {
+          "name": "conditions",
+          "source": "DD02",
+          "kind": "definition"
+        },
+        {
+          "name": "invalidFields",
+          "source": "DD03",
+          "kind": "definition"
+        }
+      ]
+    },
+    "equivalentConditions": {
+      "parameters": [
+        {
+          "name": "a",
+          "type": "QuoteConditions"
+        },
+        {
+          "name": "b",
+          "type": "QuoteConditions"
+        }
+      ],
+      "result": "Boolean",
+      "definition": "DD04"
+    },
+    "matches": {
+      "parameters": [
+        {
+          "name": "text",
+          "type": "RawText"
+        },
+        {
+          "name": "pattern",
+          "type": "RawText"
+        }
+      ],
+      "result": "Boolean",
+      "primitive": "weightTextPattern"
+    },
+    "number": {
+      "parameters": [
+        {
+          "name": "text",
+          "type": "RawText"
+        },
+        {
+          "name": "grouping",
+          "type": "RawText"
+        },
+        {
+          "name": "separator",
+          "type": "RawText"
+        }
+      ],
+      "result": "Decimal",
+      "primitive": "exactDecimal"
+    },
+    "membershipTier": {
+      "parameters": [
+        {
+          "name": "text",
+          "type": "RawText"
+        }
+      ],
+      "result": "MembershipTier",
+      "primitive": "checkedTier"
+    },
+    "grams": {
+      "parameters": [
+        {
+          "name": "value",
+          "type": "Decimal"
+        }
+      ],
+      "result": "WeightG",
+      "primitive": "positiveIntegerGrams"
+    }
+  },
+  "bindingOrder": [
+    "checks",
+    "beforeCheck",
+    "reusable"
+  ]
+}

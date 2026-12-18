@@ -1,0 +1,317 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Specifying — behavior specification metamodel 0.7",
+  "description": "Behavior Specification Semantics 0.7 traces behavior-local bindings to definitions and rules.",
+  "type": "object",
+  "required": ["specification", "domainModel", "behaviors", "rules"],
+  "properties": {
+    "specification": {
+      "type": "object",
+      "required": ["id", "version", "modelSemantics"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "version": {"$ref": "#/$defs/text"},
+        "modelSemantics": {
+          "type": "object", "required": ["boundary"],
+          "properties": {"boundary": {"$ref": "#/$defs/text"}}
+        },
+        "authority": {"$ref": "#/$defs/text"},
+        "metamodelVersion": {"enum": ["0.3", "0.4", "0.5", "0.6", "0.7"]},
+        "semanticsVersion": {"$ref": "#/$defs/id"},
+        "expressionLanguage": {"$ref": "#/$defs/id"},
+        "ruleSemantics": {
+          "type": "object",
+          "required": ["conditionFalse", "conditionTrue", "unknownOrEvaluationError", "defaultComposition", "unspecifiedOutcome"],
+          "properties": {
+            "conditionFalse": {"$ref": "#/$defs/id"},
+            "conditionTrue": {"$ref": "#/$defs/id"},
+            "unknownOrEvaluationError": {"$ref": "#/$defs/id"},
+            "defaultComposition": {"$ref": "#/$defs/id"},
+            "unspecifiedOutcome": {"$ref": "#/$defs/id"}
+          }
+        },
+        "normativeScope": {"$ref": "#/$defs/refs"},
+        "nonNormativeViews": {"$ref": "#/$defs/refs"},
+        "upstream": {"$ref": "#/$defs/refs"},
+        "candidateExtensions": {"$ref": "#/$defs/refs"},
+        "assumptions": {"$ref": "#/$defs/records"},
+        "openQuestions": {"$ref": "#/$defs/records"}
+      }
+    },
+    "domainModel": {
+      "type": "object",
+      "required": ["valueTypes", "structuralViews"],
+      "properties": {
+        "conceptTypes": {"$ref": "#/$defs/records"},
+        "valueTypes": {
+          "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+          "additionalProperties": {
+            "type": "object", "required": ["kind"],
+            "properties": {
+              "kind": {"enum": ["string", "identity", "integer", "boolean", "enum"]},
+              "values": {"type": "array", "items": {"$ref": "#/$defs/text"}, "minItems": 1, "uniqueItems": true},
+              "minimum": {"type": "integer"},
+              "unit": {"$ref": "#/$defs/text"}
+            },
+            "if": {"properties": {"kind": {"const": "enum"}}},
+            "then": {"required": ["values"]}
+          }
+        },
+        "structuralViews": {
+          "type": "object",
+          "properties": {
+            "note": {"type": "string"},
+            "notes": {"type": "array", "items": {"type": "string"}},
+            "constraints": {
+              "description": "Legacy predicates over the context record. The instance profile must resolve their scope.",
+              "type": "array", "items": {"$ref": "#/$defs/predicate"}
+            }
+          },
+          "additionalProperties": {"$ref": "#/$defs/fields"}
+        },
+        "invariants": {
+          "description": "Value predicates on records. From 0.6 use state rules for behavior contexts. Older versions also use context invariants.",
+          "type": "array", "items": {
+            "$ref": "#/$defs/record", "required": ["contextType", "expression"],
+            "properties": {
+              "contextType": {"$ref": "#/$defs/id"},
+              "expression": {"$ref": "#/$defs/predicate"}
+            }
+          }
+        },
+        "factTypes": {
+          "type": "array", "items": {
+            "$ref": "#/$defs/record", "required": ["roles", "cardinality"],
+            "properties": {
+              "roles": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/id"}},
+              "cardinality": {"$ref": "#/$defs/text"}
+            }
+          }
+        },
+        "definitions": {"type": "array"}
+      }
+    },
+    "behaviors": {
+      "type": "array", "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/record",
+        "required": ["trigger", "signature", "ruleRefs"],
+        "properties": {
+          "boundary": {"$ref": "#/$defs/text"},
+          "trigger": {
+            "type": "object", "required": ["source"],
+            "properties": {"source": {"$ref": "#/$defs/text"}}
+          },
+          "signature": {
+            "type": "object", "required": ["context", "input", "outcome"],
+            "properties": {
+              "context": {
+                "type": "object", "required": ["before"], "additionalProperties": false,
+                "properties": {"before": {"$ref": "#/$defs/id"}}
+              },
+              "input": {"$ref": "#/$defs/fields"},
+              "inputScope": {"$ref": "#/$defs/text"},
+              "outcome": {
+                "type": "object", "required": ["nextContext", "independentResponses"],
+                "properties": {
+                  "nextContext": {"type": "string", "pattern": "^after: +[^\\s:]+$"},
+                  "independentResponses": {"$ref": "#/$defs/text"}
+                }
+              }
+            }
+          },
+          "bindings": {
+            "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+            "additionalProperties": {"$ref": "#/$defs/binding"}
+          },
+          "bindingSources": {
+            "description": "In 0.7 definitionRefs must match the direct domain calls in the binding. Decision references record intent for review.",
+            "type": "object", "additionalProperties": {
+              "type": "object", "additionalProperties": false, "minProperties": 1,
+              "properties": {
+                "meaning": {"$ref": "#/$defs/text"},
+                "definitionRefs": {"$ref": "#/$defs/refs"},
+                "decisionRefs": {"$ref": "#/$defs/refs"}
+              }
+            }
+          },
+          "domainDefinitions": {"$ref": "#/$defs/refs"},
+          "ruleRefs": {"$ref": "#/$defs/refs", "minItems": 1, "description": "Behavior rules only. State rules apply by context type."}
+        }
+      }
+    },
+    "rules": {
+      "type": "array", "minItems": 1, "items": {
+        "$ref": "#/$defs/record", "required": ["condition", "constraint"],
+        "properties": {
+          "kind": {"enum": ["state", "behavior"]},
+          "contextType": {"$ref": "#/$defs/id"},
+          "condition": {"$ref": "#/$defs/predicate"},
+          "constraint": {"$ref": "#/$defs/predicate"},
+          "decisionRefs": {"$ref": "#/$defs/refs"}
+        }
+      }
+    },
+    "contextAdequacy": {
+      "description": "A quality requirement on the specification, outside the product's single-step predicate.",
+      "type": "object", "required": ["principle"],
+      "properties": {
+        "principle": {"$ref": "#/$defs/text"},
+        "behaviorScopes": {"type": "object", "additionalProperties": {"type": "object"}}
+      }
+    },
+    "temporalContracts": {
+      "type": "array", "items": {
+        "$ref": "#/$defs/record", "required": ["status", "boundary", "start", "observations"],
+        "properties": {
+          "status": {"enum": ["candidate-not-ratified", "candidate", "ratified"]},
+          "boundary": {"$ref": "#/$defs/text"},
+          "start": {
+            "type": "object", "required": ["behavior", "event"],
+            "properties": {
+              "behavior": {"$ref": "#/$defs/id"}, "rule": {"$ref": "#/$defs/id"},
+              "event": {"$ref": "#/$defs/text"}
+            }
+          },
+          "observations": {"type": "object", "minProperties": 1},
+          "constraint": {"$ref": "#/$defs/predicate"},
+          "decisionRefs": {"$ref": "#/$defs/refs"},
+          "questionRefs": {"$ref": "#/$defs/refs"}
+        },
+        "if": {"properties": {"status": {"const": "ratified"}}},
+        "then": {"required": ["constraint"]}
+      }
+    },
+    "intent": {
+      "$ref": "#/$defs/record", "required": ["goal"],
+      "properties": {"goal": {"$ref": "#/$defs/text"}, "behaviors": {"$ref": "#/$defs/refs"}}
+    },
+    "decisions": {
+      "type": "array", "items": {
+        "$ref": "#/$defs/record", "required": ["choice", "status"],
+        "properties": {
+          "choice": {"$ref": "#/$defs/text"}, "status": {"$ref": "#/$defs/text"},
+          "intentRef": {"$ref": "#/$defs/id"},
+          "policyRefs": {"$ref": "#/$defs/refs"}, "questionRefs": {"$ref": "#/$defs/refs"}
+        }
+      }
+    },
+    "examples": {"type": "array", "items": {"$ref": "#/$defs/example"}},
+    "uxBindings": {
+      "type": "object",
+      "properties": {
+        "scenes": {"$ref": "#/$defs/records"},
+        "transitions": {
+          "type": "array", "items": {
+            "$ref": "#/$defs/record", "required": ["source", "target", "behavior"],
+            "properties": {
+              "source": {"$ref": "#/$defs/id"}, "target": {"$ref": "#/$defs/id"},
+              "behavior": {"$ref": "#/$defs/id"}, "exampleRefs": {"$ref": "#/$defs/refs"}
+            }
+          }
+        },
+        "scenarios": {
+          "type": "array", "items": {
+            "$ref": "#/$defs/record", "required": ["initialScene", "steps"],
+            "properties": {
+              "initialScene": {"$ref": "#/$defs/id"},
+              "steps": {
+                "type": "array", "minItems": 1, "items": {
+                  "$ref": "#/$defs/record", "required": ["transition", "example"],
+                  "properties": {"transition": {"$ref": "#/$defs/id"}, "example": {"$ref": "#/$defs/id"}}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "allOf": [{
+    "if": {"properties": {"specification": {
+      "required": ["metamodelVersion"], "properties": {"metamodelVersion": {"enum": ["0.6", "0.7"]}}
+    }}},
+    "then": {"properties": {"rules": {"items": {
+      "required": ["kind"],
+      "if": {"properties": {"kind": {"const": "state"}}},
+      "then": {"required": ["contextType"]},
+      "else": {"not": {"required": ["contextType"]}}
+    }}}},
+    "else": {"properties": {"rules": {"items": {
+      "not": {"anyOf": [{"required": ["kind"]}, {"required": ["contextType"]}]}
+    }}}}
+  }],
+  "if": {
+    "properties": {"specification": {
+      "properties": {"id": {"const": "baggage-quote"}, "version": {"const": "0.6"}},
+      "not": {"required": ["metamodelVersion"]}
+    }}
+  },
+  "then": {"properties": {"domainModel": {"properties": {"definitions": {
+    "items": {"$ref": "#/$defs/record", "required": ["expression"],
+              "properties": {"expression": {"$ref": "#/$defs/text"}}}
+  }}}}},
+  "else": {"properties": {"domainModel": {"properties": {"definitions": {
+    "items": {"$ref": "#/$defs/definition"}
+  }}}}},
+  "$defs": {
+    "definition": {
+      "type": "object", "additionalProperties": false,
+      "required": ["id", "name", "parameters", "resultType"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"$ref": "#/$defs/id"},
+        "parameters": {"type": "array", "items": {
+          "type": "object", "required": ["name", "type"], "additionalProperties": false,
+          "properties": {"name": {"$ref": "#/$defs/id"}, "type": {"$ref": "#/$defs/text"}}
+        }},
+        "resultType": {"$ref": "#/$defs/text"},
+        "requires": {"$ref": "#/$defs/predicate"},
+        "expression": {"$ref": "#/$defs/text"},
+        "fields": {"$ref": "#/$defs/fields", "minProperties": 1},
+        "primitive": {"$ref": "#/$defs/id"},
+        "contract": {"$ref": "#/$defs/text"},
+        "decisionRefs": {"$ref": "#/$defs/refs"},
+        "meaning": {"$ref": "#/$defs/text"}
+      },
+      "oneOf": [{"required": ["expression"]}, {"required": ["fields"]}, {"required": ["primitive"]}],
+      "dependentRequired": {"primitive": ["contract"], "contract": ["primitive"]}
+    },
+    "predicate": {
+      "description": "Expression<Boolean>. The enclosing role selects its scope. JSON Schema validates only the carrier.",
+      "$ref": "#/$defs/text"
+    },
+    "binding": {
+      "description": "Local Expression<T>. A short form relies on a known interpretation for T.",
+      "oneOf": [
+        {"$ref": "#/$defs/text"},
+        {
+          "type": "object", "required": ["expression", "resultType"],
+          "properties": {
+            "expression": {"$ref": "#/$defs/text"},
+            "resultType": {"$ref": "#/$defs/text"}
+          }
+        }
+      ]
+    },
+    "text": {"type": "string", "pattern": "\\S"},
+    "id": {"type": "string", "pattern": "^\\S+$"},
+    "refs": {"type": "array", "uniqueItems": true, "items": {"$ref": "#/$defs/id"}},
+    "fields": {
+      "type": "object", "propertyNames": {"$ref": "#/$defs/id"},
+      "additionalProperties": {"$ref": "#/$defs/text"}
+    },
+    "record": {"type": "object", "required": ["id"], "properties": {"id": {"$ref": "#/$defs/id"}}},
+    "records": {"type": "array", "items": {"$ref": "#/$defs/record"}},
+    "example": {
+      "$ref": "#/$defs/record",
+      "required": ["behavior", "before", "input", "expectedNextContext", "expectedResponse"],
+      "properties": {
+        "behavior": {"$ref": "#/$defs/id"},
+        "before": {"type": "object"}, "input": {"type": "object"},
+        "expectedNextContext": {"type": "object"}, "expectedResponse": {"type": "array"},
+        "focusRules": {"$ref": "#/$defs/refs"}
+      }
+    }
+  }
+}

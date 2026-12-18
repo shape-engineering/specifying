@@ -1,0 +1,63 @@
+{
+  "expressionLanguage": "behavior-expressions/0.6",
+  "semanticsVersion": "0.7",
+  "valid": [
+    {"text": "true or false and false", "type": "Boolean", "canonical": "(true or (false and false))", "value": true},
+    {"text": "10 - 3 - 2", "type": "Count", "canonical": "((10 - 3) - 2)", "value": 5},
+    {"text": "1 + 2 * 3 >= 7", "type": "Boolean", "canonical": "((1 + (2 * 3)) >= 7)", "value": true},
+    {"text": "if not(false) then 1 else 0", "type": "Count", "value": 1},
+    {"text": "every n in [] satisfies false", "type": "Boolean", "value": true},
+    {"text": "some n in [] satisfies true", "type": "Boolean", "value": false},
+    {"text": "filter n in [1, 2, 3] satisfies n > 1", "type": "Count[0..3]", "value": [2, 3]},
+    {"text": "contains([\"x\", \"y\"], \"x\")", "type": "Boolean", "value": true},
+    {"text": "count([]) != 1", "type": "Boolean", "value": true},
+    {"text": "{membership: \"Gold\", weightText: \"25.300\"}", "type": "QuoteDraft", "value": {"membership": "Gold", "weightText": "25.300"}}
+  ],
+  "invalid": [
+    {"text": "true false", "error": "M03"},
+    {"text": "a = b = c", "error": "M03"},
+    {"text": "unknownField = 1", "error": "M03"},
+    {"text": "true or 0", "error": "M03"},
+    {"text": "xs[0]", "error": "M03"},
+    {"text": "null", "error": "M03"},
+    {"text": "{a: 1, a: 2}", "error": "M03"},
+    {"text": "count(1)", "error": "M03"},
+    {"text": "not(false, true)", "error": "M03"},
+    {"text": "unregistered()", "error": "M03"},
+    {"text": "if true then true else missing", "error": "M03"},
+    {"text": "(some s in [1] satisfies s = 1) and s = 1", "error": "M03"},
+    {"text": "every s in [1] satisfies (some s in [1] satisfies true)", "error": "M03"},
+    {"text": "xs[1] = 1", "error": "unproven read"},
+    {"text": "count(xs) = 1 and xs[1] = 1", "error": "unproven read"}
+  ],
+  "baggageQuote": {
+    "native": {
+      "specification": "../examples/baggage-quote/specification.v0.11.yaml",
+      "typedSites": {
+        "B01": {"definitions": 6, "bindings": 3, "state": 4, "behavior": 14},
+        "B02": {"definitions": 7, "bindings": 5, "state": 4, "behavior": 20}
+      }
+    },
+    "ruleScopes": {
+      "specification": "../examples/baggage-quote/specification.v0.10.yaml",
+      "typedSites": {
+        "B01": {"definitions": 6, "bindings": 5, "state": 4, "behavior": 14},
+        "B02": {"definitions": 7, "bindings": 5, "state": 4, "behavior": 20}
+      }
+    },
+    "derivedRecords": {
+      "specification": "../examples/baggage-quote/specification.v0.9.yaml",
+      "typedSites": {
+        "B01": {"definitions": 13, "bindings": 4, "invariants": 5, "rules": 14},
+        "B02": {"definitions": 13, "bindings": 2, "invariants": 5, "rules": 20}
+      }
+    },
+    "profile": "../examples/baggage-quote/review/expression-profile.json",
+    "semanticVectors": "../semantics/conformance.json",
+    "typedSites": {"definitions": 4, "bindings": 3, "invariants": 4, "rules": 24},
+    "syntaxOnly": {
+      "B01": {"total": 31, "outside": ["AR01.constraint", "AR02.constraint"]},
+      "B03": {"total": 36, "outside": ["bindings.eventSubmission", "bindings.assessment", "BR05.constraint"]}
+    }
+  }
+}

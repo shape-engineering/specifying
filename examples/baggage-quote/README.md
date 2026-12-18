@@ -4,6 +4,10 @@
 
 [specification.yaml](specification.yaml) · v0.6　|　[workspace.html](workspace.html) · v0.8　|　[行为规格建模手册 v1.2](../../docs/behavior-specification-modeling-handbook.v1.2.html)
 
+[v0.11 评审切片](specification.v0.11.yaml) 使用草稿级 DD01。运行 `.venv/bin/python tools/check_expressions.py examples/baggage-quote/specification.v0.11.yaml --rule AR08` 查看展开条件和来源。完整的[逐版复核](../../semantics/b02-review.md)包含局部绑定暗中限制会员或阶段的反例。
+
+[v0.10 评审切片](specification.v0.10.yaml) 将 QuoteContext 的合法性单列为状态规则。B01、B02 直接使用有效性判断和条件转换。[v0.9](specification.v0.9.yaml)、[v0.8](specification.v0.8.yaml)、[v0.7](specification.v0.7.yaml) 保留为独立对照。[迁移复核](../../semantics/b02-review.md)记录同一个后置状态在不同前提下的判定、状态反例和调用证据。切片版本独立于工作台版本。下文的离线阅读、三张地图和数据同步仍针对完整的 v0.6。
+
 ## 如何打开
 
 - **带着手册阅读**　下载手册 HTML 后在浏览器中打开。从第 08 章的规则、样本或路径直接进入工作台，点击返回按钮可定位到手册里的对应内容。

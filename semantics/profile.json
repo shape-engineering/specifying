@@ -1,0 +1,10 @@
+{
+  "semanticsVersion": "0.7",
+  "ruleSemantics": {
+    "conditionFalse": "not-applicable",
+    "conditionTrue": "constraint-must-be-true",
+    "unknownOrEvaluationError": "undecided",
+    "defaultComposition": "conjunction",
+    "unspecifiedOutcome": "not-implicitly-preserved-or-authorized"
+  }
+}

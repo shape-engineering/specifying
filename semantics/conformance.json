@@ -1,0 +1,205 @@
+{
+  "semanticsVersion": "0.7",
+  "truthCases": [
+    {"values": [false, false], "and": false, "or": false},
+    {"values": [false, true], "and": false, "or": true},
+    {"values": [true, true], "and": true, "or": true},
+    {"values": [false, {"unknown": "missing-evidence"}], "and": false, "or": {"unknown": "missing-evidence"}},
+    {"values": [true, {"unknown": "missing-evidence"}], "and": {"unknown": "missing-evidence"}, "or": true},
+    {"values": [{"unknown": "missing-evidence"}, {"unknown": "missing-evidence"}], "and": {"unknown": "missing-evidence"}, "or": {"unknown": "missing-evidence"}}
+  ],
+  "quantifierCases": [
+    {"values": [], "every": true, "some": false},
+    {"values": {"unknown": "missing-evidence"}, "every": {"unknown": "missing-evidence"}, "some": {"unknown": "missing-evidence"}},
+    {"values": [true, {"unknown": "missing-evidence"}, false], "every": false, "some": true}
+  ],
+  "ruleCases": [
+    {"condition": false, "readConstraint": false, "expected": "not-applicable"},
+    {"condition": true, "readConstraint": true, "constraint": true, "expected": "satisfied"},
+    {"condition": true, "readConstraint": true, "constraint": false, "expected": "violated"},
+    {"condition": {"unknown": "missing-evidence"}, "readConstraint": false, "expected": "undecided"},
+    {"condition": true, "readConstraint": true, "constraint": {"unknown": "unsupported-expression"}, "expected": "undecided"}
+  ],
+  "aggregateCases": [
+    {"rules": ["not-applicable", "satisfied"], "expected": "satisfied"},
+    {"rules": ["satisfied", "undecided"], "expected": "undecided"},
+    {"rules": ["undecided", "violated", "satisfied"], "expected": "violated"},
+    {"rules": ["not-applicable", "not-applicable"], "expected": "no-applicable-rule"}
+  ],
+  "coverageCases": [
+    {"conditions": [false, false, false], "expected": "gap"},
+    {"conditions": [false, {"unknown": "missing-evidence"}, false], "expected": "undecided"},
+    {"conditions": [false, {"unknown": "missing-evidence"}, true], "expected": "covered"},
+    {"conditions": [false, true, true], "expected": "covered"}
+  ],
+  "baggageQuote": {
+    "specification": "../examples/baggage-quote/specification.yaml",
+    "version": "0.6",
+    "bindingReview": {
+      "specification": "../examples/baggage-quote/specification.v0.11.yaml",
+      "version": "0.11",
+      "renames": {"B01": {"stillApplicable": "currentMatchesEditedDraft"}, "B02": {"reusable": "hasMatchingPendingQuote"}},
+      "removed": {"B01": ["memberOK", "weightOK"]},
+      "mutations": [
+        {
+          "id": "accepted-only", "behavior": "B01", "binding": "currentMatchesEditedDraft",
+          "insert": "before.current[1].phase = \"Accepted\"",
+          "cases": [
+            {"example": "E02", "phase": "Pending", "baseline": [], "mutant": ["AR03"]}
+          ]
+        },
+        {
+          "id": "regular-only", "behavior": "B02", "binding": "hasMatchingPendingQuote",
+          "insert": "before.draft.membership = \"Regular\"",
+          "cases": [
+            {"example": "E07", "membership": "Gold", "baseline": [], "mutant": ["AR09"]},
+            {"example": "X-B02-duplicate", "membership": "Gold", "baseline": ["AR08"], "mutant": []}
+          ]
+        }
+      ],
+      "removePending": {"changed": ["E17", "E20", "E29"]},
+      "wrongDraft": {"example": "E03", "requires": "isDraftAdmissible(editedDraft)"},
+      "hoist": {"example": "E17", "baselineCalls": 1, "mutantCalls": 2,
+                "partialWeight": {"unknown": "missing-weight"}, "baselineAR08": "undecided", "mutantAR08": "not-applicable"}
+    },
+    "ruleScopes": {
+      "specification": "../examples/baggage-quote/specification.v0.10.yaml",
+      "version": "0.10",
+      "stateRules": {"INV3": "SR01", "INV4": "SR02"},
+      "conditions": {"conflict": "draftOK"},
+      "calls": [
+        {"example": "E02", "reads": 1, "sites": ["B01.bindings.stillApplicable"]},
+        {"example": "E03", "reads": 0, "sites": []},
+        {"example": "E04", "reads": 0, "sites": []},
+        {"example": "E06", "reads": 2, "sites": ["B02.AR10.constraint"]},
+        {"example": "E07", "reads": 2, "sites": ["B02.bindings.reusable"]},
+        {"example": "E17", "reads": 4, "sites": ["B02.AR10.constraint"]}
+      ],
+      "sameOutcome": [
+        {"before": "E07", "step": "violated", "violated": ["AR08"], "consistency": "undecided"},
+        {"before": "E17", "step": "satisfied"},
+        {"before": "E20", "step": "satisfied"}
+      ],
+      "stateMutations": [
+        {"id": "mismatched-conditions", "example": "E06", "side": "expectedNextContext", "path": ["accepted", 0, "conditions", "weightG"], "value": 26000, "error": "violated", "rule": "SR01"},
+        {"id": "pending-fee", "example": "E06", "side": "expectedNextContext", "path": ["current", 0, "feeFen"], "value": [0], "error": "violated", "rule": "SR02"},
+        {"id": "invalid-start", "example": "E07", "side": "before", "path": ["current", 0, "feeFen"], "value": [0], "error": "invalid precondition", "rule": "SR02"}
+      ],
+      "afterEdit": [
+        {"issues": [], "step": "violated", "violated": ["AR07"], "consistency": "undecided"},
+        {"issues": ["weightText"], "step": "satisfied"}
+      ]
+    },
+    "readProofs": {
+      "specification": "../examples/baggage-quote/specification.v0.9.yaml",
+      "version": "0.9",
+      "cases": [
+        {"example": "E04", "reads": 0, "conditional": []},
+        {"example": "E06", "reads": 3, "conditional": [["B02.AR10.constraint", "rule-condition", "INV05", "DD08"]]},
+        {"example": "E07", "reads": 3, "conditional": [["B02.bindings.reusable", "branch-condition", "INV05", "DD08"]]},
+        {"example": "E17", "reads": 5, "conditional": [["B02.AR10.constraint", "rule-condition", "INV05", "DD08"]]}
+      ]
+    },
+    "derivedRecords": {
+      "specification": "../examples/baggage-quote/specification.v0.8.yaml",
+      "version": "0.8",
+      "mutations": [
+        {"id": "fabricated-conditions", "site": "DD08.conditions", "change": "if self.admissible then [interpretConditions(draft)] else [{membership: \"Gold\", weightG: grams(number(\"1\", \" \", \".\"))}]", "example": "E04", "error": "M06", "detail": "DD08.INV05"},
+        {"id": "empty-valid-conditions", "site": "DD08.conditions", "change": "[]", "example": "E07", "error": "M06", "detail": "DD08.INV05"},
+        {"id": "duplicate-fields", "site": "DD03", "change": "if membershipValid then [] else [\"membership\", \"membership\"]", "example": "E04", "error": "M06", "detail": "DD03.*unique"},
+        {"id": "unguarded-conversion", "site": "DD08.conditions", "change": "[interpretConditions(draft)]", "example": "E04", "error": "M06", "detail": "DD02.*requires"},
+        {"id": "invalid-state-restriction", "site": "QuoteContext", "change": "isMembershipValid(draft.membership) and isWeightValid(draft.weightText)", "example": "E04", "error": "M03", "detail": "invalid precondition"},
+        {"id": "bad-index", "site": "bindings.reusable", "change": "beforeCheck.conditions[1].membership = \"Gold\"", "example": "E04", "static": "unproven read", "error": "M06", "detail": "undefined index.*count=0"},
+        {"id": "missing-proof", "site": "INV05", "change": "true", "example": "E07", "static": "unproven read", "step": "satisfied"}
+      ],
+      "equivalent": [
+        {"id": "explicit-true", "site": "DD08.conditions", "change": "if self.admissible = true then [interpretConditions(draft)] else []"},
+        {"id": "reverse-invariant", "site": "INV05", "change": "(1 = count(conditions)) = admissible"},
+        {"id": "record-expression", "site": "DD08", "change": "{draft: draft, membershipValid: isMembershipValid(draft.membership), weightValid: isWeightValid(draft.weightText), admissible: isAdmissible(isMembershipValid(draft.membership), isWeightValid(draft.weightText)), conditions: if isAdmissible(isMembershipValid(draft.membership), isWeightValid(draft.weightText)) then [interpretConditions(draft)] else [], invalidFields: invalidFieldsOf(isMembershipValid(draft.membership), isWeightValid(draft.weightText))}"}
+      ]
+    },
+    "migration": {
+      "specification": "../examples/baggage-quote/specification.v0.7.yaml",
+      "version": "0.7",
+      "moved": {"AR-V01": "DD06", "AR-V02": "DD07"},
+      "drafts": [
+        ["Regular", "25.300", 25300, []],
+        ["Gold", "32.001", 32001, []],
+        ["Gold", "0.001", 1, []],
+        ["Regular", "0", null, ["weightText"]],
+        ["Regular", "25.3000", null, ["weightText"]],
+        ["Regular", " 25.3", null, ["weightText"]],
+        ["Regular", "２５", null, ["weightText"]],
+        ["Silver", "25.3", null, ["membership"]],
+        ["", "", null, ["membership", "weightText"]]
+      ],
+      "partialDrafts": [
+        ["Silver", {"unknown": "weight"}, false],
+        [{"unknown": "membership"}, "0", false],
+        ["Gold", {"unknown": "weight"}, {"unknown": "weight"}],
+        [{"unknown": "membership"}, "1", {"unknown": "membership"}],
+        [{"unknown": "membership"}, {"unknown": "weight"}, {"unknown": "membership, weight"}]
+      ]
+    },
+    "behavior": "B02",
+    "candidate": "../examples/baggage-quote/review/b02-duplicate.yaml",
+    "cases": [
+      {
+        "example": "E07", "reusable": true, "expected": "satisfied",
+        "coverage": "covered", "consistency": "witnessed",
+        "satisfied": ["AR-V01", "AR-V02", "AR06", "AR08", "AR20", "AR-S01"],
+        "violated": []
+      },
+      {
+        "example": "E17", "reusable": false, "expected": "satisfied",
+        "coverage": "covered", "consistency": "witnessed",
+        "satisfied": ["AR-V01", "AR-V02", "AR06", "AR09", "AR10", "AR11", "AR20", "AR-S01"],
+        "violated": []
+      },
+      {
+        "example": "X-B02-duplicate", "reusable": true, "expected": "violated",
+        "coverage": "covered", "consistency": "undecided",
+        "satisfied": ["AR-V01", "AR-V02", "AR06", "AR20", "AR-S01"],
+        "violated": ["AR08"]
+      }
+    ],
+    "staticCases": [
+      {"rule": "AR08", "field": "condition", "expression": "before.draft.weightText", "error": "M03", "detail": "expected Boolean, got RawText"},
+      {"rule": "AR09", "field": "constraint", "expression": "after.draft.weightText = before.current[1].submission.conditions.weightG", "error": "M03", "detail": "incompatible RawText and WeightG"},
+      {"rule": "AR08", "field": "constraint", "expression": "if true then true else before.draft.weightText", "error": "M03", "detail": "incompatible Boolean and RawText"},
+      {"rule": "AR08", "field": "constraint", "expression": "before.current[1].phase = \"Unknown\"", "error": "M03", "detail": "invalid QuotePhase"},
+      {"rule": "AR08", "field": "constraint", "expression": "if count(before.current[1].feeFen) = 1 then before.current[1].feeFen[1] = beforeCheck.conditions[1].weightG else false", "error": "M03", "detail": "incompatible MoneyFen and WeightG"},
+      {"rule": "AR08", "field": "condition", "expression": "before.current[1].phase = \"Pending\"", "error": "M06", "detail": "unguarded index"},
+      {"rule": "AR08", "field": "condition", "expression": "if count(before.current) = 1 then before.current[1].phase = \"Pending\" else false", "expected": "well-typed"},
+      {"rule": "AR10", "field": "condition", "expression": "true", "error": "M06", "detail": "beforeCheck.conditions[1]"}
+    ],
+    "mutations": [
+      {
+        "id": "gap", "rule": "AR08", "condition": "false",
+        "cases": [
+          {"example": "E07", "step": "satisfied", "coverage": "gap", "consistency": "witnessed", "violated": []},
+          {"example": "X-B02-duplicate", "step": "satisfied", "coverage": "gap", "consistency": "witnessed", "violated": []}
+        ]
+      },
+      {
+        "id": "conflict", "rule": "AR09", "condition": "beforeCheck.admissible",
+        "cases": [
+          {"example": "E07", "step": "violated", "coverage": "covered", "consistency": "conflict", "violated": ["AR09"], "counts": {"1": ["AR08"], "2": ["AR09"]}},
+          {"example": "X-B02-duplicate", "step": "violated", "coverage": "covered", "consistency": "conflict", "violated": ["AR08"], "counts": {"1": ["AR08"], "2": ["AR09"]}},
+          {"example": "E17", "step": "satisfied", "coverage": "covered", "consistency": "witnessed", "violated": []}
+        ]
+      },
+      {
+        "id": "replace-history", "appendCopiesOfQ1": {"before": "Q0", "expectedNextContext": "Q2"},
+        "cases": [
+          {"example": "E07", "step": "violated", "coverage": "covered", "consistency": "undecided", "violated": ["AR-S01"], "satisfied": ["AR08"]}
+        ]
+      }
+    ],
+    "invariantCases": [
+      {"example": "E07", "state": "before", "extra": ["externalDecision()", "count(current) = 0"], "expected": "invalid precondition"},
+      {"example": "E07", "state": "expectedNextContext", "extra": ["externalDecision()", "count(current) = 0"], "expected": "violated"},
+      {"example": "E07", "state": "before", "extra": ["externalDecision()", "count(current) = 1"], "expected": "undecided"}
+    ]
+  }
+}

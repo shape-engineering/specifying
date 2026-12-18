@@ -1,0 +1,31 @@
+(* Behavior Specification Expression Language 0.6.
+   Longest token wins. Whitespace separates tokens outside JSON strings.
+   Parse one expression through EOF. The final arm of if and the body of
+   a quantifier extend to the enclosing delimiter. Use grouping to end earlier. *)
+
+expression  = disjunction ;
+disjunction = conjunction, { "or", conjunction } ;
+conjunction = comparison, { "and", comparison } ;
+comparison  = sum, [ ("=" | "!=" | "<" | "<=" | ">" | ">="), sum ] ;
+sum         = product, { ("+" | "-"), product } ;
+product     = primary, { "*", primary } ;
+
+primary     = "true" | "false" | integer | string
+            | path | call | list | record | conditional | quantified
+            | "(", expression, ")" ;
+path        = segment, { ".", segment } ;
+segment     = identifier, [ "[", positive, "]" ] ;
+call        = identifier, "(", [ expression, { ",", expression } ], ")" ;
+list        = "[", [ expression, { ",", expression } ], "]" ;
+record      = "{", [ member, { ",", member } ], "}" ;
+member      = identifier, ":", expression ;
+conditional = "if", expression, "then", expression, "else", expression ;
+quantified  = ("every" | "some" | "filter"), identifier,
+              "in", expression, "satisfies", expression ;
+
+identifier  = letter, { letter | digit } ; (* excludes reserved words *)
+letter      = "A" … "Z" | "a" … "z" | "_" ;
+digit       = "0" … "9" ;
+integer     = digit, { digit } ;
+positive    = integer ; (* numeric value >= 1 *)
+string      = ? double-quoted JSON string, including JSON escapes ? ;

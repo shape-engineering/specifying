@@ -1,0 +1,90 @@
+# Tecith Studio UI 试用稿。只观察同一文本节点、同一版草稿的校验反馈。
+specification:
+  id: tecith-node-yaml
+  version: '0.1'
+  metamodelVersion: '0.7'
+  semanticsVersion: '0.7'
+  expressionLanguage: behavior-expressions/0.6
+  modelSemantics:
+    boundary: 选中的文本节点收到当前草稿的校验结果。只比较草稿原文、画布文字和错误提示是否可见。
+  ruleSemantics:
+    conditionFalse: not-applicable
+    conditionTrue: constraint-must-be-true
+    unknownOrEvaluationError: undecided
+    defaultComposition: conjunction
+    unspecifiedOutcome: not-implicitly-preserved-or-authorized
+
+decisions:
+  - id: D01
+    status: candidate
+    choice: 校验失败时保留草稿原文和上一次有效画布，显示错误。
+  - id: D02
+    status: candidate
+    choice: 修正后的草稿通过校验时更新画布，清除错误提示。成功时是否重新排版原文待确认。
+
+domainModel:
+  valueTypes:
+    RawText: {kind: string}
+    Boolean: {kind: boolean}
+  structuralViews:
+    Editor:
+      draft: RawText
+      previewText: RawText
+      errorVisible: Boolean
+
+behaviors:
+  - id: ValidateNode
+    trigger: {source: validation-result}
+    signature:
+      context: {before: Editor}
+      # 校验由编辑器完成。失败给空列表，成功给一项解析出的文字，允许空字符串。
+      input: {parsedText: 'RawText[0..1]'}
+      outcome: {nextContext: 'after: Editor', independentResponses: '[]'}
+    bindings:
+      invalid: {resultType: Boolean, expression: 'count(input.parsedText) = 0'}
+    bindingSources:
+      invalid: {decisionRefs: [D01]}
+    ruleRefs: [KeepDraft, KeepPreview, ShowError, ApplyPreview, ClearError]
+
+rules:
+  - id: KeepDraft
+    kind: behavior
+    condition: invalid
+    constraint: after.draft = before.draft
+    decisionRefs: [D01]
+  - id: KeepPreview
+    kind: behavior
+    condition: invalid
+    constraint: after.previewText = before.previewText
+    decisionRefs: [D01]
+  - id: ShowError
+    kind: behavior
+    condition: invalid
+    constraint: after.errorVisible
+    decisionRefs: [D01]
+  - id: ApplyPreview
+    kind: behavior
+    condition: count(input.parsedText) = 1
+    constraint: after.previewText = input.parsedText[1]
+    decisionRefs: [D02]
+  - id: ClearError
+    kind: behavior
+    condition: count(input.parsedText) = 1
+    constraint: not(after.errorVisible)
+    decisionRefs: [D02]
+
+examples:
+  - id: Invalid
+    behavior: ValidateNode
+    before: {draft: 'id: [', previewText: Final, errorVisible: false}
+    input: {parsedText: []}
+    expectedNextContext: {draft: 'id: [', previewText: Final, errorVisible: true}
+    expectedResponse: []
+    focusRules: [KeepDraft, KeepPreview, ShowError]
+  - id: Corrected
+    behavior: ValidateNode
+    before: {draft: 'value: Fixed', previewText: Final, errorVisible: true}
+    input: {parsedText: [Fixed]}
+    expectedNextContext: {draft: 'value: Fixed', previewText: Fixed, errorVisible: false}
+    expectedResponse: []
+    focusRules: [ApplyPreview, ClearError]

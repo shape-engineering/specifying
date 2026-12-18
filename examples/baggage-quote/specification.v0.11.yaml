@@ -1,0 +1,939 @@
+# v0.11 评审切片。共享草稿有效性定义，按行为命名局部条件，后果由规则规定。
+specification:
+  id: baggage-quote
+  version: '0.11'
+  metamodelVersion: '0.7'
+  semanticsVersion: '0.7'
+  ruleSemantics:
+    conditionFalse: not-applicable
+    conditionTrue: constraint-must-be-true
+    unknownOrEvaluationError: undecided
+    defaultComposition: conjunction
+    unspecifiedOutcome: not-implicitly-preserved-or-authorized
+  expressionLanguage: behavior-expressions/0.6
+  modelSemantics:
+    boundary: 行李报价的编辑与提交。沿用 v0.6 的产品边界和候选决策，本切片不含 B03、时序合同或交互视图。
+  normativeScope: [domainModel, behaviors, rules]
+  upstream: [intent, decisions]
+  assumptions:
+    - id: A02
+      text: 输入重量为ASCII十进制正数，整数部分至少一位、最多三位小数；不接受空格、正负号、科学记数法或分组符。极端超长输入待定。
+    - id: A03
+      text: 可在处理中编辑输入；业务条件变化或无法形成有效条件时清除当前报价；再改回原条件不自动恢复旧操作。原始文本变化但业务值等价时保留当前报价。
+    - id: A04
+      text: 有效且相同的当前待处理报价可以复用；其他有效提交受理为新报价。提交保留原始输入；有效提交和编辑清除校验提示；无效提交反馈全部无效字段。
+    - id: A05
+      text: 只处理当前仍待处理的报价完成或失败事件；过时及重复完成事件不影响当前呈现。这里的事件为黑盒规范的逻辑触发，不指示组件或网络协议。
+  openQuestions:
+    - id: Q01
+      text: 产品承诺的起点、T、截止点是否包含、失败是否履约及超时反馈和重试策略如何确定？
+    - id: Q02
+      text: 超长输入、地方化数字格式、具体错误文案、键盘与可访问性要求。
+    - id: Q03
+      text: 未知报价身份的完成事件不在B03的声明域内；该类事件的处理要求待定。
+    - id: Q04
+      text: 是否采纳 A03 至 A05？A04 的“可以复用”是否应收紧为满足条件必须复用？原型锚点是否成立？
+    - id: Q05
+      text: 同一报价的完成与再次提交若在观察粒度内无法区分先后，是否允许两种结果，或应规定优先顺序？参见 SC08、SC09。
+    - id: Q06
+      text: 重复提交是否还必须保持原截止时间、处理进度及所有后续反馈？当前单步状态未包含这些时间事实。
+    - id: Q07
+      text: 若报价完成只在系统内部可知，如何通过产品外部的可控条件或后续观察独立验证旧结果隔离？仅凭静态画面不能确认旧事件已到达。
+
+intent:
+  id: I01
+  goal: 产品对每项有效受理按该次提交条件给出承运结论，允许承运时同时给出费用。
+  scope: 单件普通行李表单报价
+  successCriteria: 可将所见结果关联到正确的受理，区分零费用和不承运。被替代的责任、失败及最迟反馈时间仍须明确。
+  behaviors: [B01, B02]
+  userValue: 用户在决定托运行李前，了解指定单件行李的承运资格和适用超重费用。
+  status: proposed-builder-intent
+
+decisions:
+  - id: D02
+    name: 原文与有效性
+    intentRef: I01
+    kind: ux
+    status: candidate
+    rationale: 错误输入应可修正，不因提交而丢失。
+    choice: 保留用户原文与独立的数值解释。提交时指出全部输入问题，无效提交不受理。
+    policyRefs: [A02, A04]
+    questionRefs: [Q02, Q04]
+    qualityAttributes: [Usability, Robustness]
+  - id: D03
+    name: 编辑时的结果有效性
+    intentRef: I01
+    kind: ux
+    status: candidate
+    rationale: 防止将旧结论当成新输入的结果。
+    choice: 编辑改变业务条件时脱离旧报价。仅改变写法时保留等价条件的关联。
+    policyRefs: [A03]
+    questionRefs: [Q04]
+    qualityAttributes: [Consistency]
+  - id: D04
+    name: 重复提交与新受理
+    intentRef: I01
+    kind: product
+    status: candidate
+    rationale: 同条件的重复点击可能发生在等待期间，也可能发生在完成后。
+    choice: 本评审稿沿用 AR08 的强制复用语义。仅对相同业务条件且仍待处理的当前报价复用，其余有效提交新建。A04 的许可措辞待裁决。
+    policyRefs: [A04]
+    questionRefs: [Q04, Q05, Q06]
+    qualityAttributes: [Consistency, Reliability]
+  - id: D05
+    name: 结果归属与隔离
+    intentRef: I01
+    kind: architecture
+    status: candidate
+    rationale: 迟到事件不能覆盖新报价。
+    choice: 以受理身份和阶段约束关联。保留已受理事实，拒绝从画面相同推断身份相同。不指定网络协议。
+    policyRefs: [A03, A05]
+    questionRefs: [Q03, Q05, Q07]
+    qualityAttributes: [Consistency, Reliability]
+  - id: D06
+    name: 结果反馈与进展
+    intentRef: I01
+    kind: ux
+    status: candidate
+    rationale: 受理后用户需要知道本次报价的结果。
+    choice: 呈现相关的结论、适用费用或失败反馈。时间与反馈义务分别审查，未规定秒数。
+    policyRefs: [A05]
+    questionRefs: [Q01, Q06, Q07]
+    qualityAttributes: [Usability, Performance]
+
+domainModel:
+  valueTypes:
+    RawText:
+      kind: string
+      equality: 原始字符序列相等
+    MembershipTier:
+      kind: enum
+      values: [Regular, Gold]
+    WeightG:
+      kind: integer
+      unit: g
+      minimum: 1
+      equality: 质量相等
+    MoneyFen:
+      kind: integer
+      currency: CNY
+      unit: fen
+      minimum: 0
+    QuotePhase:
+      kind: enum
+      values: [Pending, Accepted, Rejected, Failed]
+    FieldName:
+      kind: enum
+      values: [membership, weightText]
+    SubmissionIdentity:
+      kind: identity
+      equality: 同一次受理的领域身份，不规定ID生成方式
+    Boolean:
+      kind: boolean
+  structuralViews:
+    note: 记录、列表与属性路径是事实语义的紧凑表示，不是对象类、存储结构或API契约。
+    QuoteDraft: {membership: RawText, weightText: RawText}
+    QuoteConditions: {membership: MembershipTier, weightG: WeightG}
+    QuoteSubmission:
+      identity: SubmissionIdentity
+      conditions: QuoteConditions
+    CurrentQuoteView:
+      submission: QuoteSubmission
+      phase: QuotePhase
+      feeFen: MoneyFen[0..1]
+    QuoteContext:
+      draft: QuoteDraft
+      accepted: QuoteSubmission[0..*]; unique identity; order immaterial
+      current: CurrentQuoteView[0..1]
+      issues: FieldName[0..2]; unique; order immaterial
+  definitions:
+    - id: DD06
+      name: isMembershipValid
+      parameters:
+        - {name: membership, type: RawText}
+      resultType: Boolean
+      decisionRefs: [D02]
+      expression: contains(["Regular", "Gold"], membership)
+    - id: DD07
+      name: isWeightValid
+      parameters:
+        - {name: weightText, type: RawText}
+      resultType: Boolean
+      decisionRefs: [D02]
+      expression: if matches(weightText, "^[0-9]+([.][0-9]{1,3})?$") then number(weightText, " ", ".") > 0 else false
+    - id: DD01
+      name: isDraftAdmissible
+      parameters:
+        - {name: draft, type: QuoteDraft}
+      resultType: Boolean
+      decisionRefs: [D02]
+      expression: isMembershipValid(draft.membership) and isWeightValid(draft.weightText)
+    - id: DD02
+      name: interpretConditions
+      parameters:
+        - {name: draft, type: QuoteDraft}
+      resultType: QuoteConditions
+      decisionRefs: [D02]
+      requires: isDraftAdmissible(draft)
+      expression: '{membership: membershipTier(draft.membership), weightG: grams(number(draft.weightText, " ", ".") * 1000)}'
+    - id: DD03
+      name: invalidFieldsOf
+      parameters:
+        - {name: membershipValid, type: Boolean}
+        - {name: weightValid, type: Boolean}
+      resultType: FieldName[0..2]; unique
+      decisionRefs: [D02]
+      expression: (if membershipValid then (if weightValid then [] else ["weightText"]) else (if weightValid then ["membership"] else ["membership", "weightText"]))
+    - id: DD04
+      name: equivalentConditions
+      parameters:
+        - {name: a, type: QuoteConditions}
+        - {name: b, type: QuoteConditions}
+      resultType: Boolean
+      decisionRefs: [D03, D04]
+      expression: a.membership = b.membership and a.weightG = b.weightG
+    - id: P01
+      name: matches
+      parameters:
+        - {name: text, type: RawText}
+        - {name: pattern, type: RawText}
+      resultType: Boolean
+      primitive: weightTextPattern
+      contract: 对原文作 ASCII 十进制完整匹配，允许可选小数部分和模板规定的 1 至 n 位小数。仅支持 n 为 1 至 9 的本例模板。
+    - id: P02
+      name: number
+      parameters:
+        - {name: text, type: RawText}
+        - {name: grouping, type: RawText}
+        - {name: separator, type: RawText}
+      resultType: Decimal
+      primitive: exactDecimal
+      contract: 仅接受无符号 ASCII 十进制原文，分组参数为空格、小数点参数为点，不接受分组字符。结果为精确数值。
+    - id: P03
+      name: membershipTier
+      parameters:
+        - {name: text, type: RawText}
+      resultType: MembershipTier
+      primitive: checkedTier
+      contract: 原文必须属于 MembershipTier，返回同名枚举值。
+    - id: P04
+      name: grams
+      parameters:
+        - {name: value, type: Decimal}
+      resultType: WeightG
+      primitive: positiveIntegerGrams
+      contract: 数值必须为正整数，返回以克为单位的 WeightG，不舍入。
+
+behaviors:
+  - id: B01
+    name: Edit Quote Conditions
+    signature:
+      context:
+        before: QuoteContext
+      input: {field: FieldName, rawValue: RawText}
+      outcome:
+        nextContext: 'after: QuoteContext'
+        response: 编辑后的草稿、校验反馈和当前报价由后续 Context 表达。
+        independentResponses: '[]'
+    bindings:
+      editedDraft:
+        resultType: QuoteDraft
+        expression: '{membership: if input.field = "membership" then input.rawValue else before.draft.membership, weightText: if input.field = "weightText" then input.rawValue else before.draft.weightText}'
+      draftOK:
+        resultType: Boolean
+        expression: isDraftAdmissible(editedDraft)
+      currentMatchesEditedDraft:
+        resultType: Boolean
+        expression: if count(before.current) = 1 and draftOK then equivalentConditions(interpretConditions(editedDraft), before.current[1].submission.conditions) else false
+    domainDefinitions: [DD06, DD07, DD01, DD02, DD04, P01, P02, P03, P04]
+    trigger:
+      source: user-action
+      description: 选择会员或编辑重量
+    ruleRefs: [AR01, AR02, AR03, AR19, AR21, AR-S01, AR-S02]
+    boundary: product
+    bindingSources:
+      editedDraft: {decisionRefs: [D02]}
+      draftOK: {definitionRefs: [DD01], decisionRefs: [D02]}
+      currentMatchesEditedDraft:
+        definitionRefs: [DD02, DD04]
+        decisionRefs: [D03]
+  - id: B02
+    name: Submit Quote
+    signature:
+      context:
+        before: QuoteContext
+      input: {event: SubmitQuote}
+      outcome:
+        nextContext: 'after: QuoteContext'
+        response: 受理、处理状态和输入问题由后续 Context 表达。
+        independentResponses: '[]'
+    bindings:
+      memberOK:
+        resultType: Boolean
+        expression: isMembershipValid(before.draft.membership)
+      weightOK:
+        resultType: Boolean
+        expression: isWeightValid(before.draft.weightText)
+      draftOK:
+        resultType: Boolean
+        expression: isDraftAdmissible(before.draft)
+      invalidFields:
+        resultType: FieldName[0..2]; unique
+        expression: invalidFieldsOf(memberOK, weightOK)
+      hasMatchingPendingQuote:
+        resultType: Boolean
+        expression: if count(before.current) = 1 and draftOK then before.current[1].phase = "Pending" and equivalentConditions(interpretConditions(before.draft), before.current[1].submission.conditions) else false
+    domainDefinitions: [DD06, DD07, DD01, DD02, DD03, DD04, P01, P02, P03, P04]
+    trigger:
+      source: user-action
+      description: 点击获取报价
+    ruleRefs: [AR05, AR06, AR07, AR08, AR09, AR10, AR11, AR20, AR23, AR-S01]
+    boundary: product
+    bindingSources:
+      memberOK: {definitionRefs: [DD06], decisionRefs: [D02]}
+      weightOK: {definitionRefs: [DD07], decisionRefs: [D02]}
+      draftOK: {definitionRefs: [DD01], decisionRefs: [D02]}
+      invalidFields: {definitionRefs: [DD03], decisionRefs: [D02]}
+      hasMatchingPendingQuote:
+        definitionRefs: [DD02, DD04]
+        decisionRefs: [D04]
+
+rules:
+  - id: SR01
+    kind: state
+    contextType: QuoteContext
+    name: 当前报价的受理身份与条件须匹配受理记录
+    condition: 'true'
+    constraint: every v in current satisfies (some s in accepted satisfies s = v.submission)
+    decisionRefs: [D05]
+  - id: SR02
+    kind: state
+    contextType: QuoteContext
+    name: 仅允许承运的当前报价有一项费用
+    condition: 'true'
+    constraint: every v in current satisfies (if v.phase = "Accepted" then count(v.feeFen) = 1 else count(v.feeFen) = 0)
+    decisionRefs: [D06]
+  - id: AR01
+    kind: behavior
+    name: 应用本次编辑
+    condition: 'true'
+    constraint: if input.field = "membership" then after.draft.membership = input.rawValue else after.draft.weightText = input.rawValue
+    decisionRefs: [D02]
+  - id: AR02
+    kind: behavior
+    name: 保留其他字段
+    condition: 'true'
+    constraint: if input.field = "membership" then after.draft.weightText = before.draft.weightText else after.draft.membership = before.draft.membership
+    decisionRefs: [D02]
+  - id: AR03
+    kind: behavior
+    name: 不适用的报价不再显示为当前
+    condition: not(currentMatchesEditedDraft)
+    constraint: after.current = []
+    decisionRefs: [D03]
+  - id: AR19
+    kind: behavior
+    name: 等价条件保留当前报价
+    condition: currentMatchesEditedDraft
+    constraint: after.current = before.current
+    decisionRefs: [D03]
+  - id: AR21
+    kind: behavior
+    name: 编辑清除旧校验反馈
+    condition: 'true'
+    constraint: after.issues = []
+    decisionRefs: [D02, D03]
+  - id: AR05
+    kind: behavior
+    name: 无效提交不受理
+    condition: not(draftOK)
+    constraint: count(after.accepted) = count(before.accepted)
+    decisionRefs: [D02]
+  - id: AR06
+    kind: behavior
+    name: 提交保留原始输入
+    condition: 'true'
+    constraint: after.draft = before.draft
+    decisionRefs: [D02]
+  - id: AR07
+    kind: behavior
+    name: 反馈全部无效字段
+    condition: not(draftOK)
+    constraint: count(after.issues) = count(invalidFields) and (every f in invalidFields satisfies contains(after.issues, f))
+    decisionRefs: [D02]
+  - id: AR08
+    kind: behavior
+    name: 重复提交沿用当前处理
+    condition: hasMatchingPendingQuote
+    constraint: after.current = before.current and count(after.accepted) = count(before.accepted)
+    decisionRefs: [D04, D05]
+  - id: AR09
+    kind: behavior
+    name: 受理一项新的当前报价
+    condition: draftOK and not(hasMatchingPendingQuote)
+    constraint: count(after.accepted) = count(before.accepted) + 1 and (if count(after.current) = 1 then not(some s in before.accepted satisfies s.identity = after.current[1].submission.identity) else false)
+    decisionRefs: [D04, D05]
+  - id: AR10
+    kind: behavior
+    name: 新报价采用提交条件
+    condition: draftOK and not(hasMatchingPendingQuote)
+    constraint: if count(after.current) = 1 then after.current[1].submission.conditions = interpretConditions(before.draft) else false
+    decisionRefs: [D04, D05]
+  - id: AR11
+    kind: behavior
+    name: 新报价呈现处理中
+    condition: draftOK and not(hasMatchingPendingQuote)
+    constraint: if count(after.current) = 1 then after.current[1].phase = "Pending" else false
+    decisionRefs: [D04, D06]
+  - id: AR20
+    kind: behavior
+    name: 有效提交清除旧校验反馈
+    condition: draftOK
+    constraint: after.issues = []
+    decisionRefs: [D02, D04]
+  - id: AR23
+    kind: behavior
+    name: 无效提交不改变已有当前报价
+    condition: not(draftOK)
+    constraint: after.current = before.current
+    decisionRefs: [D02]
+  - id: AR-S01
+    kind: behavior
+    name: 已受理报价事实保持
+    condition: 'true'
+    constraint: every s in before.accepted satisfies (some a in after.accepted satisfies a = s)
+    decisionRefs: [D05]
+  - id: AR-S02
+    kind: behavior
+    name: 非提交行为不新增受理报价
+    condition: 'true'
+    constraint: count(after.accepted) = count(before.accepted)
+    decisionRefs: [D05]
+
+examples:
+  - id: E01
+    name: 修改重量使旧报价失效
+    behavior: B01
+    before:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current:
+        - submission:
+            identity: Q1
+            conditions: {membership: Regular, weightG: 25300}
+          phase: Accepted
+          feeFen:
+            - 30000
+      issues: []
+    input: {field: weightText, rawValue: '26'}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '26'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR01, AR02, AR03, AR-S01]
+  - id: E02
+    name: 原始文本变化但条件等价
+    behavior: B01
+    before:
+      draft: {membership: Regular, weightText: '23'}
+      accepted:
+        - identity: Q23
+          conditions: {membership: Regular, weightG: 23000}
+      current:
+        - submission:
+            identity: Q23
+            conditions: {membership: Regular, weightG: 23000}
+          phase: Accepted
+          feeFen:
+            - 0
+      issues: []
+    input: {field: weightText, rawValue: '23.0'}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '23.0'}
+      accepted:
+        - identity: Q23
+          conditions: {membership: Regular, weightG: 23000}
+      current:
+        - submission:
+            identity: Q23
+            conditions: {membership: Regular, weightG: 23000}
+          phase: Accepted
+          feeFen:
+            - 0
+      issues: []
+    expectedResponse: []
+    focusRules: [AR01, AR19]
+  - id: E03
+    name: 处理中修改成无效重量
+    behavior: B01
+    before:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current:
+        - submission:
+            identity: Q1
+            conditions: {membership: Regular, weightG: 25300}
+          phase: Pending
+          feeFen: []
+      issues: []
+    input: {field: weightText, rawValue: abc}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: abc}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR03, AR-S01]
+  - id: E04
+    name: 两个必填字段均无效
+    behavior: B02
+    before:
+      draft: {membership: '', weightText: ''}
+      accepted: []
+      current: []
+      issues: []
+    input: {event: SubmitQuote}
+    expectedNextContext:
+      draft: {membership: '', weightText: ''}
+      accepted: []
+      current: []
+      issues: [membership, weightText]
+    expectedResponse: []
+    focusRules: [AR05, AR06, AR07, AR23]
+  - id: E05
+    name: 无法解释的重量提交
+    behavior: B02
+    before:
+      draft: {membership: Regular, weightText: abc}
+      accepted: []
+      current: []
+      issues: []
+    input: {event: SubmitQuote}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: abc}
+      accepted: []
+      current: []
+      issues: [weightText]
+    expectedResponse: []
+    focusRules: [AR05, AR06, AR07]
+  - id: E06
+    name: 首次受理25.3kg
+    behavior: B02
+    before:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted: []
+      current: []
+      issues: []
+    input: {event: SubmitQuote}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current:
+        - submission:
+            identity: Q1
+            conditions: {membership: Regular, weightG: 25300}
+          phase: Pending
+          feeFen: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR09, AR10, AR11, AR20]
+  - id: E07
+    name: 相同条件重复提交
+    behavior: B02
+    before:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current:
+        - submission:
+            identity: Q1
+            conditions: {membership: Regular, weightG: 25300}
+          phase: Pending
+          feeFen: []
+      issues: []
+    input: {event: SubmitQuote}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current:
+        - submission:
+            identity: Q1
+            conditions: {membership: Regular, weightG: 25300}
+          phase: Pending
+          feeFen: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR08, AR20]
+  - id: E16
+    name: 改回旧条件不恢复报价
+    behavior: B01
+    before:
+      draft: {membership: Regular, weightText: '26'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current: []
+      issues: []
+    input: {field: weightText, rawValue: '25.3'}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR03, AR-S01]
+  - id: E17
+    name: 已完成报价后重新提交
+    behavior: B02
+    before:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current:
+        - submission:
+            identity: Q1
+            conditions: {membership: Regular, weightG: 25300}
+          phase: Accepted
+          feeFen:
+            - 30000
+      issues: []
+    input: {event: SubmitQuote}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+        - identity: Q3
+          conditions: {membership: Regular, weightG: 25300}
+      current:
+        - submission:
+            identity: Q3
+            conditions: {membership: Regular, weightG: 25300}
+          phase: Pending
+          feeFen: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR09, AR10, AR11]
+  - id: E18
+    name: 修正无效重量
+    behavior: B01
+    before:
+      draft: {membership: Regular, weightText: abc}
+      accepted: []
+      current: []
+      issues: [weightText]
+    input: {field: weightText, rawValue: '25.3'}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted: []
+      current: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR01, AR21]
+  - id: E19
+    name: 提交超限重量
+    behavior: B02
+    before:
+      draft: {membership: Regular, weightText: '32.001'}
+      accepted: []
+      current: []
+      issues: []
+    input: {event: SubmitQuote}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '32.001'}
+      accepted:
+        - identity: E3
+          conditions: {membership: Regular, weightG: 32001}
+      current:
+        - submission:
+            identity: E3
+            conditions: {membership: Regular, weightG: 32001}
+          phase: Pending
+          feeFen: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR09, AR10, AR11]
+  - id: E20
+    name: 失败后再次提交（手动）
+    behavior: B02
+    before:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current:
+        - submission:
+            identity: Q1
+            conditions: {membership: Regular, weightG: 25300}
+          phase: Failed
+          feeFen: []
+      issues: []
+    input: {event: SubmitQuote}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+        - identity: Q4
+          conditions: {membership: Regular, weightG: 25300}
+      current:
+        - submission:
+            identity: Q4
+            conditions: {membership: Regular, weightG: 25300}
+          phase: Pending
+          feeFen: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR09, AR10, AR11]
+  - id: E22
+    name: 处理中修改重量为26kg
+    behavior: B01
+    before:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current:
+        - submission:
+            identity: Q1
+            conditions: {membership: Regular, weightG: 25300}
+          phase: Pending
+          feeFen: []
+      issues: []
+    input: {field: weightText, rawValue: '26'}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '26'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR01, AR03, AR-S01]
+  - id: E23
+    name: 修改后受理新的报价
+    behavior: B02
+    before:
+      draft: {membership: Regular, weightText: '26'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current: []
+      issues: []
+    input: {event: SubmitQuote}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '26'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+        - identity: Q2
+          conditions: {membership: Regular, weightG: 26000}
+      current:
+        - submission:
+            identity: Q2
+            conditions: {membership: Regular, weightG: 26000}
+          phase: Pending
+          feeFen: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR09, AR10, AR11, AR-S01]
+  - id: E25
+    name: 拒绝后减轻行李重量
+    behavior: B01
+    before:
+      draft: {membership: Regular, weightText: '32.001'}
+      accepted:
+        - identity: E3
+          conditions: {membership: Regular, weightG: 32001}
+      current:
+        - submission:
+            identity: E3
+            conditions: {membership: Regular, weightG: 32001}
+          phase: Rejected
+          feeFen: []
+      issues: []
+    input: {field: weightText, rawValue: '25.3'}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted:
+        - identity: E3
+          conditions: {membership: Regular, weightG: 32001}
+      current: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR01, AR03, AR-S01]
+  - id: E26
+    name: 首次编辑空白表单的会员
+    behavior: B01
+    before:
+      draft: {membership: '', weightText: ''}
+      accepted: []
+      current: []
+      issues: []
+    input: {field: membership, rawValue: Regular}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: ''}
+      accepted: []
+      current: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR01, AR02]
+  - id: E27
+    name: 填写重量准备报价
+    behavior: B01
+    before:
+      draft: {membership: Regular, weightText: ''}
+      accepted: []
+      current: []
+      issues: []
+    input: {field: weightText, rawValue: '25.3'}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted: []
+      current: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR01, AR02]
+  - id: E28
+    name: 失败后修改报价条件
+    behavior: B01
+    before:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current:
+        - submission:
+            identity: Q1
+            conditions: {membership: Regular, weightG: 25300}
+          phase: Failed
+          feeFen: []
+      issues: []
+    input: {field: weightText, rawValue: '26'}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '26'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR01, AR03]
+  - id: E29
+    name: 拒绝后同条件再次提交
+    behavior: B02
+    before:
+      draft: {membership: Regular, weightText: '32.001'}
+      accepted:
+        - identity: E3
+          conditions: {membership: Regular, weightG: 32001}
+      current:
+        - submission:
+            identity: E3
+            conditions: {membership: Regular, weightG: 32001}
+          phase: Rejected
+          feeFen: []
+      issues: []
+    input: {event: SubmitQuote}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '32.001'}
+      accepted:
+        - identity: E3
+          conditions: {membership: Regular, weightG: 32001}
+        - identity: Q5
+          conditions: {membership: Regular, weightG: 32001}
+      current:
+        - submission:
+            identity: Q5
+            conditions: {membership: Regular, weightG: 32001}
+          phase: Pending
+          feeFen: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR09, AR10, AR11]
+  - id: E30
+    name: 再次提交未修正的重量
+    behavior: B02
+    before:
+      draft: {membership: Regular, weightText: abc}
+      accepted: []
+      current: []
+      issues: [weightText]
+    input: {event: SubmitQuote}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: abc}
+      accepted: []
+      current: []
+      issues: [weightText]
+    expectedResponse: []
+    focusRules: [AR07, AR05, AR06, AR23]
+  - id: E31
+    name: 将待处理报价的重量改为 28 kg
+    behavior: B01
+    before:
+      draft: {membership: Regular, weightText: '25.3'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current:
+        - submission:
+            identity: Q1
+            conditions: {membership: Regular, weightG: 25300}
+          phase: Pending
+          feeFen: []
+      issues: []
+    input: {field: weightText, rawValue: '28'}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '28'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR01, AR03, AR-S01]
+  - id: E32
+    name: 受理新的 28 kg 报价 Q2
+    behavior: B02
+    before:
+      draft: {membership: Regular, weightText: '28'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+      current: []
+      issues: []
+    input: {event: SubmitQuote}
+    expectedNextContext:
+      draft: {membership: Regular, weightText: '28'}
+      accepted:
+        - identity: Q1
+          conditions: {membership: Regular, weightG: 25300}
+        - identity: Q2
+          conditions: {membership: Regular, weightG: 28000}
+      current:
+        - submission:
+            identity: Q2
+            conditions: {membership: Regular, weightG: 28000}
+          phase: Pending
+          feeFen: []
+      issues: []
+    expectedResponse: []
+    focusRules: [AR09, AR10, AR11, AR-S01]

@@ -1,0 +1,8 @@
+# 与 Invalid 保持同一前提和输入，只清空画布文字。应只违反 KeepPreview。
+id: ClearedPreview
+behavior: ValidateNode
+before: {draft: 'id: [', previewText: Final, errorVisible: false}
+input: {parsedText: []}
+expectedNextContext: {draft: 'id: [', previewText: '', errorVisible: true}
+expectedResponse: []
+focusRules: [KeepPreview]

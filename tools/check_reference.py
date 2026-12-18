@@ -7,6 +7,11 @@ from pathlib import Path
 
 import yaml
 
+if __package__:
+    from .model_checks import Domain, context_types
+else:
+    from model_checks import Domain, context_types
+
 ROOT = Path(__file__).resolve().parents[1]
 CASE = ROOT / "examples" / "baggage-quote"
 BOOK = ROOT / "docs" / "behavior-specification-modeling-handbook.v1.2.html"
@@ -81,6 +86,7 @@ def check_bindings(model, examples):
         check(link["beforeScenes"] == [t["source"]] and link["afterScenes"] == [t["target"]], key)
         check(set(e["focusRules"]) <= set(b["ruleRefs"]), key)
         check(set(e["input"]) == set(b["signature"]["input"]), key)
+    domain = Domain(model["domainModel"])
     used = set()
     steps = 0
     for key, path in paths.items():
@@ -88,8 +94,11 @@ def check_bindings(model, examples):
         for step in path["steps"]:
             e, t = examples[step["example"]], transitions[step["transition"]]
             check(e["ux"]["transition"] == t["id"] and scene == t["source"], step["id"])
-            check(previous is None or previous == e["before"], step["id"])
-            previous, scene = e["expectedNextContext"], t["target"]
+            before, after = context_types(behaviors[e["behavior"]])
+            current = domain.scalar(before, e["before"], step["id"])
+            check(previous is None or previous == (before, current), step["id"])
+            previous = after, domain.scalar(after, e["expectedNextContext"], step["id"])
+            scene = t["target"]
             used.add(e["id"])
             steps += 1
     counts = dict(behaviors=len(behaviors), decisions=len(decisions), rules=len(rules),

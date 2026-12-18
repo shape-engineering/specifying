@@ -1,0 +1,33 @@
+# 手册 v1.2 附录 C.3。沿用 E07 的前提和激励，仅改变候选结果。
+# 在当前 D04 下应违反 AR08。此负例不计入 v0.6 的 34 份正向样本。
+id: X-B02-duplicate
+name: 等待 Q1 时重复提交，相同条件又受理 Q2
+behavior: B02
+before:
+  draft: {membership: Regular, weightText: "25.3"}
+  accepted:
+    - identity: Q1
+      conditions: {membership: Regular, weightG: 25300}
+  current:
+    - submission:
+        identity: Q1
+        conditions: {membership: Regular, weightG: 25300}
+      phase: Pending
+      feeFen: []
+  issues: []
+input: {event: SubmitQuote}
+expectedNextContext:
+  draft: {membership: Regular, weightText: "25.3"}
+  accepted:
+    - identity: Q1
+      conditions: {membership: Regular, weightG: 25300}
+    - identity: Q2
+      conditions: {membership: Regular, weightG: 25300}
+  current:
+    - submission:
+        identity: Q2
+        conditions: {membership: Regular, weightG: 25300}
+      phase: Pending
+      feeFen: []
+  issues: []
+expectedResponse: []
